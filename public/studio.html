@@ -108,7 +108,9 @@ footer strong{font:800 14px Sora,sans-serif;letter-spacing:.12em}
 .tabs button{flex:1 1 160px;max-width:260px;cursor:pointer;border:1.5px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:13px 18px;font:700 15px Sora,sans-serif}
 .tabs button[aria-selected=true]{border-color:var(--cyan);background:linear-gradient(160deg,var(--panel2),var(--panel));box-shadow:0 0 0 2px rgba(53,228,232,.22)}
 .tabs button:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
-.stage{background:#1b1740}
+.stage{background:#1b1740;transition:transform .22s ease-in}.stage.flip{transform:perspective(900px) rotateY(90deg)}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}.stage.flip{transform:none}}
+.sides{display:flex;gap:8px;margin:0 0 10px}.sides .chip{flex:1}
 .stage svg{width:100%;height:auto;display:block;touch-action:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chip{flex:1 1 auto;min-width:0;cursor:pointer;border:1.5px solid var(--line);background:var(--space2);color:var(--text);border-radius:12px;padding:10px 10px;font:600 14px Inter,sans-serif;text-align:center}
@@ -151,6 +153,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
 
   <div class="layout">
     <aside class="pv" aria-label="Preview">
+      <div class="sides" id="sideRow" role="group" aria-label="Which side to preview"><button type="button" class="chip" data-side="front" aria-pressed="true">Front</button><button type="button" class="chip" data-side="back" aria-pressed="false">Flip to Back</button></div>
       <div class="stage"><svg id="svg" viewBox="0 0 520 400" role="img" aria-label="Preview of your design"></svg></div>
       <p class="pvnote" id="cap"></p>
       <p class="dims" id="dims"></p>
@@ -174,6 +177,11 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
           <label>Line 1 <input type="text" id="l1" maxlength="40" autocomplete="off" placeholder="Name or short text"></label>
           <label>Line 2 <small>(optional)</small><input type="text" id="l2" maxlength="40" autocomplete="off"></label>
           <label>Line 3 <small>(optional)</small><input type="text" id="l3" maxlength="40" autocomplete="off"></label>
+          <span class="sub">Back side (optional)</span>
+          <p class="hint" style="margin:0">Want something engraved on the back too? Type it here and the preview flips over. Leave these blank to engrave the front only.</p>
+          <label>Back line 1 <input type="text" id="b1" maxlength="40" autocomplete="off" placeholder="Back text"></label>
+          <label>Back line 2 <small>(optional)</small><input type="text" id="b2" maxlength="40" autocomplete="off"></label>
+          <label>Back line 3 <small>(optional)</small><input type="text" id="b3" maxlength="40" autocomplete="off"></label>
           <span class="sub">Font (15 to choose from)</span>
           <div class="row fontchips" id="fonts" style="margin:0"></div>
           <label>Engraving size <small id="sizeOut"></small>
@@ -181,7 +189,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
           <p class="hint" id="sizeHelp" style="margin:0">Drag to make your engraving bigger or smaller. The size and price update as you drag.</p>
           <p class="price" id="priceLine2" style="margin:0" aria-live="polite"></p>
           <div class="row" id="align" style="margin:0"></div>
-          <p class="hint" style="margin:0">Drag the text on the preview to move it. It stays inside the engraving area.</p>
+          <p class="hint" style="margin:0">Left, Center and Right place the text in the engraving area. You can also drag the text on the preview to move it.</p>
         </fieldset>
         <fieldset>
           <legend id="qTitle">3. A few questions about this product</legend>
@@ -340,11 +348,14 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     leatherphoto:{base:['#5a3020','#4a2616'],grain:'#2a160a',burn:'#160803',glow:'rgba(255,205,165,.5)',blur:.5}
   };
   var svg=$('#svg'),W=520,H=400,PPI=40,view=null,drag=null;
-  var st={mode:'engrave',p:0,f:0,align:'middle',size:80,ox:0,oy:0,color:2,qa:{}};
+  var st={mode:'engrave',p:0,f:0,align:'middle',size:80,ox:0,oy:0,color:2,qa:{},side:'front',snapX:null,sides:{front:{ox:0,oy:0,align:'middle',size:80},back:{ox:0,oy:0,align:'middle',size:80}}};
+  function swapSide(to){st.sides[st.side]={ox:st.ox,oy:st.oy,align:st.align,size:st.size};st.side=to;var s=st.sides[to];st.ox=s.ox;st.oy=s.oy;st.align=s.align;st.size=s.size;st.snapX=null;$('#size').value=st.size}
+  function sideState(side){return side===st.side?{ox:st.ox,oy:st.oy,align:st.align,size:st.size}:st.sides[side]}
   var files=[],MAXF=10*1024*1024,sending=false;
 
   function el(tag,a,parent){var n=document.createElementNS(NS,tag);for(var k in a)n.setAttribute(k,a[k]);if(parent)parent.appendChild(n);return n}
-  function lines(){return [$('#l1').value,$('#l2').value,$('#l3').value].map(function(s){return s.trim()}).filter(Boolean)}
+  function linesFor(side){return (side==='back'?['#b1','#b2','#b3']:['#l1','#l2','#l3']).map(function(i){return $(i).value.trim()}).filter(Boolean)}
+  function lines(){return linesFor(st.side)}
   function say(c,t){var m=$('#msg');m.className=c;m.textContent=t}
 
   /* ---------- engraving preview (adapted from the live engraving preview) ---------- */
@@ -368,7 +379,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     else el('rect',{x:ox,y:oy,width:w,height:h,rx:p.shape==='tumbler'?w*.12:(p.radius||0)*PPI},clip);
     if(!p.photo)el('ellipse',{cx:W/2,cy:oy+h+8,rx:w*.46,ry:7,fill:'rgba(0,0,0,.25)'},svg);
     var body=el('g',{'clip-path':'url(#shape)'},svg);
-    if(p.photo){var im=el('image',{x:ox,y:oy,width:w,height:h,preserveAspectRatio:'xMidYMid slice'},body);im.setAttribute('href',p.photo);return body}
+    if(p.photo&&st.side!=='back'){var im=el('image',{x:ox,y:oy,width:w,height:h,preserveAspectRatio:'xMidYMid slice'},body);im.setAttribute('href',p.photo);return body}
     el('rect',{x:ox,y:oy,width:w,height:h,fill:'url(#base)'},body);
     el('rect',{x:ox,y:oy,width:w,height:h,fill:m.grain,filter:'url(#grain)'},body);
     if(p.shape==='tumbler'){el('rect',{x:ox,y:oy,width:w,height:16,fill:'#c9ced3'},body);el('rect',{x:ox+w*.18,y:oy,width:w*.1,height:h,fill:'rgba(255,255,255,.12)'},body)}
@@ -376,6 +387,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   }
   function drawText(body,p){
     var L=lines(),m=MAT[p.material],f=FONTS[st.f],a=view.a,notes=[];
+    if(!L.length&&st.side==='back')return {box:{width:0,height:0},notes:[],blank:true};
     if(!L.length)L=['Your Text Here'];
     var g=el('g',{'class':'design'},body);
     var fs=a.h/L.length*.78,lh=1.12,xs=st.align==='start'?a.x:st.align==='end'?a.x+a.w:a.x+a.w/2;
@@ -393,6 +405,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     var bb=build(fs),k=Math.min(a.w/bb.width,a.h/bb.height);
     fs*=k*.98*st.size/100;bb=build(fs);
     var room={x:a.x-bb.x,y:a.y-bb.y,w:a.w-bb.width,h:a.h-bb.height};
+    if(st.snapX){st.ox=st.snapX==='start'?-room.w/2:st.snapX==='end'?room.w/2:0;st.snapX=null}
     st.ox=Math.max(-room.w/2,Math.min(room.w/2,st.ox));st.oy=Math.max(-room.h/2,Math.min(room.h/2,st.oy));
     g.setAttribute('transform','translate('+(room.x+room.w/2+st.ox)+' '+(room.y+room.h/2+st.oy)+')');
     if(fs*.7/PPI<MIN_LETTER_IN)notes.push('Letters are under '+MIN_LETTER_IN+' in tall and may not engrave cleanly. Shorten the text or use fewer lines.');
@@ -404,14 +417,26 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     while(svg.firstChild)svg.removeChild(svg.firstChild);
     var body=drawProduct(p),r=drawText(body,p),a=view.a;
     el('rect',{'class':'guide',x:a.x,y:a.y,width:a.w,height:a.h,fill:'none',stroke:'rgba(255,255,255,.6)','stroke-dasharray':'5 5','stroke-width':1.2,rx:4,'pointer-events':'none'},svg);
-    var wIn=r.box.width/PPI,hIn=r.box.height/PPI,cx=st.ox/PPI,cy=st.oy/PPI;
-    var px=Math.abs(cx)<.1?'':Math.abs(cx).toFixed(2)+' in '+(cx>0?'right':'left'),py=Math.abs(cy)<.1?'':Math.abs(cy).toFixed(2)+' in '+(cy>0?'down':'up');
-    var pos=!px&&!py?'centered':[px,py].filter(Boolean).join(' and ')+' from center';
-    $('#dims').textContent='Engraving size about '+wIn.toFixed(2)+' x '+hIn.toFixed(2)+' in on a '+(p.id==='tag'?'round leather tag':p.name.toLowerCase())+', '+pos+'.';
+    var back=st.side==='back';
+    if(back){var bt=el('text',{x:12,y:22,'font-family':'Inter, sans-serif','font-size':13,'font-weight':700,'letter-spacing':'.12em',fill:'rgba(255,255,255,.85)','pointer-events':'none'},svg);bt.textContent='BACK VIEW'}
+    if(r.blank){
+      $('#dims').textContent='The back is blank. Type text under "Back side" to engrave the back too.';
+      $('#warn').hidden=true;
+      $('#cap').textContent='Back of the '+(p.id==='tag'?'leather tag':p.name.toLowerCase())+'. Nothing will be engraved here unless you add back text.';
+      return;
+    }
+    var wIn=r.box.width/PPI,hIn=r.box.height/PPI,pos=posWords({ox:st.ox,oy:st.oy});
+    $('#dims').textContent=(back?'Back engraving':'Engraving')+' size about '+wIn.toFixed(2)+' x '+hIn.toFixed(2)+' in on a '+(p.id==='tag'?'round leather tag':p.name.toLowerCase())+', '+pos+'.';
     $('#warn').hidden=!r.notes.length;$('#warn').textContent=r.notes.join(' ');
-    engSpec={size:wIn.toFixed(2)+' x '+hIn.toFixed(2)+' in',pos:pos,area:wIn*hIn};
+    if(!back)engSpec={size:wIn.toFixed(2)+' x '+hIn.toFixed(2)+' in',pos:pos,area:wIn*hIn,back:engSpec.back};
+    else engSpec.back={size:wIn.toFixed(2)+' x '+hIn.toFixed(2)+' in',pos:pos};
     $('#sizeOut').textContent='(about '+wIn.toFixed(1)+' x '+hIn.toFixed(1)+' in)';
     $('#cap').textContent=p.id==='tag'?'Size is estimated from the photo. We confirm real sizes on your proof.':'Drag your text to move it. This is a visual guide, we send a proof first.';
+  }
+  function posWords(s){
+    var cx=s.ox/PPI,cy=s.oy/PPI;
+    var px=Math.abs(cx)<.1?'':Math.abs(cx).toFixed(2)+' in '+(cx>0?'right':'left'),py=Math.abs(cy)<.1?'':Math.abs(cy).toFixed(2)+' in '+(cy>0?'down':'up');
+    return !px&&!py?'centered':[px,py].filter(Boolean).join(' and ')+' from center';
   }
 
   function dollars(n){return '$'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,'')}
@@ -476,14 +501,27 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
       lab.appendChild(inp);box.appendChild(lab);
     });
   }
-  chips($('#products'),PRODUCTS,function(i){return i===st.p},function(i){st.p=i;st.ox=st.oy=0;renderQs()});
+  chips($('#products'),PRODUCTS,function(i){return i===st.p},function(i){st.p=i;st.ox=st.oy=0;st.sides={front:{ox:0,oy:0,align:st.side==='front'?st.align:'middle',size:80},back:{ox:0,oy:0,align:'middle',size:80}};if(st.side==='back'){st.side='front';st.align='middle';st.size=80;$('#size').value=80;syncSides()}renderQs()});
   chips($('#fonts'),FONTS,function(i){return i===st.f},function(i){st.f=i},function(f){return 'font-family:'+f.css+';font-weight:'+(f.weight||400)});
   var ALIGN=[{name:'Left',v:'start'},{name:'Center',v:'middle'},{name:'Right',v:'end'}];
-  chips($('#align'),ALIGN,function(i){return ALIGN[i].v===st.align},function(i){st.align=ALIGN[i].v});
-  ['#l1','#l2','#l3'].forEach(function(s){$(s).addEventListener('input',render)});
+  chips($('#align'),ALIGN,function(i){return ALIGN[i].v===st.align},function(i){st.align=ALIGN[i].v;st.snapX=ALIGN[i].v});
+  function syncAlign(){[].forEach.call($('#align').children,function(c,j){c.setAttribute('aria-pressed',ALIGN[j].v===st.align)})}
+  function syncSides(){[].forEach.call($('#sideRow').children,function(c){c.setAttribute('aria-pressed',c.dataset.side===st.side)})}
+  var reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function flipTo(side){
+    if(side===st.side)return;
+    var stage=document.querySelector('.stage');
+    function go(){swapSide(side);syncAlign();syncSides();render();stage.classList.remove('flip')}
+    if(reduceMotion){go();return}
+    stage.classList.add('flip');setTimeout(go,220);
+  }
+  [].forEach.call($('#sideRow').children,function(b){b.addEventListener('click',function(){flipTo(b.dataset.side)})});
+  ['#b1','#b2','#b3'].forEach(function(i){$(i).addEventListener('focus',function(){flipTo('back')})});
+  ['#l1','#l2','#l3'].forEach(function(i){$(i).addEventListener('focus',function(){flipTo('front')})});
+  ['#l1','#l2','#l3','#b1','#b2','#b3'].forEach(function(s){$(s).addEventListener('input',render)});
   $('#size').addEventListener('input',function(){st.size=+this.value;render()});
   ['#qty','#supply','#when','#deliv'].forEach(function(x){$(x).addEventListener('input',showPrice);$(x).addEventListener('change',showPrice)});
-  $('#center').addEventListener('click',function(){st.ox=st.oy=0;render()});
+  $('#center').addEventListener('click',function(){st.ox=st.oy=0;st.snapX='middle';st.align='middle';syncAlign();render()});
   renderQs();
 
   $('#when').addEventListener('change',function(){$('#dateWrap').hidden=this.value!=='By a date';$('#rushNote').hidden=this.value!=='Rush'});
@@ -508,8 +546,9 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   }
   function toData(b){return new Promise(function(ok){var fr=new FileReader();fr.onload=function(){ok(fr.result)};fr.readAsDataURL(b)})}
   function pngBlob(){
+    var copy=svg.cloneNode(true);
     return embedFonts().then(function(css){
-      var copy=svg.cloneNode(true);copy.setAttribute('xmlns',NS);copy.setAttribute('width',W*2);copy.setAttribute('height',H*2);
+      copy.setAttribute('xmlns',NS);copy.setAttribute('width',W*2);copy.setAttribute('height',H*2);
       [].forEach.call(copy.querySelectorAll('.guide'),function(n){n.remove()});
       if(css){var s=document.createElementNS(NS,'style');s.textContent=css;copy.insertBefore(s,copy.firstChild)}
       var imgs=[].slice.call(copy.querySelectorAll('image'));
@@ -526,7 +565,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     });
   }
   $('#png').addEventListener('click',function(){
-    pngBlob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='engraving-preview.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}).catch(function(){say('err','Could not make the preview image on this device.')});
+    pngBlob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(st.side==='back'?'engraving-preview-back.png':'engraving-preview.png');a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}).catch(function(){say('err','Could not make the preview image on this device.')});
   });
 
   /* ---------- files ---------- */
@@ -561,9 +600,14 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     out.push('MOCK-UP STUDIO REQUEST: LASER ENGRAVING');
     q('Product',p.name);
     q('Engraving text',L.length?L.map(function(l){return '"'+l+'"'}).join(' / '):'(artwork only, see files)');
-    q('Font',FONTS[st.f].family+', alignment '+(st.align==='start'?'left':st.align==='end'?'right':'center'));
-    q('Engraving size chosen',engSpec.size+' (about '+(engSpec.area||0).toFixed(1)+' sq in), slider at '+st.size+'%');
+    var AW={start:'left',middle:'center',end:'right'},fr=sideState('front'),bk=sideState('back'),BL=linesFor('back');
+    q('Font',FONTS[st.f].family+', front text placed '+AW[fr.align]);
+    q('Engraving size chosen',engSpec.size+' (about '+(engSpec.area||0).toFixed(1)+' sq in), slider at '+fr.size+'%');
     q('Preview size and position',engSpec.size+', '+engSpec.pos);
+    if(BL.length){
+      q('BACK SIDE engraving text',BL.map(function(l){return '"'+l+'"'}).join(' / '));
+      q('Back placed',AW[bk.align]+(engSpec.back?', size '+engSpec.back.size+', '+engSpec.back.pos:'')+', slider at '+bk.size+'%');
+    }
     out.push('--- Product questions');
     p.qs.forEach(function(x){q(x.k,st.qa[x.k])});
   q('Item supply',$('#supply').value);q('Price shown to customer',priceText());
@@ -591,7 +635,14 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     var send=files.slice();
     var btn=$('#send'),btn2=$('#buy');sending=true;btn.disabled=true;btn2.disabled=true;say('ok','Preparing...');
     try{
-      try{var pb=await pngBlob();pb.name='engraving-preview.png';send.push(pb)}catch(x){}
+      try{
+        var cur=st.side;
+        var snap=function(side){if(st.side!==side){swapSide(side);render()}return pngBlob()};
+        var pfP=snap('front'),pbP=linesFor('back').length?snap('back'):null;
+        if(st.side!==cur){swapSide(cur);syncAlign();syncSides();render()}
+        var pf=await pfP;pf.name='engraving-preview.png';send.push(pf);
+        if(pbP){var pk=await pbP;pk.name='engraving-preview-back.png';send.push(pk)}
+      }catch(x){}
       var payload={name:name,phone:val('#phone'),email:email,need:['Laser Engraving'],audience:$('#aud').value,quantity:qty,needed_by:$('#when').value==='By a date'?$('#date').value:'',item:item.slice(0,150),message:buildMessage(),heard:'',website:$('#hp').value,file_count:send.length};
       say('ok','Sending...');
       var r=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
