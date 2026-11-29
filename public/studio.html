@@ -611,7 +611,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
         try{
           var br=await fetch('/api/quote/'+j.id+'/buy?token='+encodeURIComponent(j.token),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product:PRODUCTS[st.p].id,answers:st.qa,area:engSpec.area,quantity:parseInt(qty,10)})});
           var bj=await br.json().catch(function(){return{}});
-          if(br.ok){if(bj.url){location.href=bj.url;return}saved=true}
+          if(br.ok){if(bj.url){$('#form').reset();CV.clearDraft($('#form'));location.href=bj.url;return}saved=true}
         }catch(x){}
       }
       if(!saved){

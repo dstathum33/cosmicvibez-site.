@@ -72,6 +72,11 @@
     CV.restoreDraft(form);
   }
 
+  /* after paying, wipe every saved draft so the next person on this device starts blank */
+  if (/^\/paid/.test(location.pathname)) {
+    try { Object.keys(localStorage).filter(function (k) { return k.indexOf('cv-draft:') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     Array.prototype.slice.call(document.querySelectorAll('form[data-draft],#quoteForm,#form')).forEach(watch);
     /* phone bar */
