@@ -110,6 +110,7 @@ footer strong{font:800 14px Sora,sans-serif;letter-spacing:.12em}
 .tabs button:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
 .stage{background:#1b1740;transition:transform .22s ease-in}.stage.flip{transform:perspective(900px) rotateY(90deg)}
 @media(prefers-reduced-motion:reduce){.stage{transition:none}.stage.flip{transform:none}}
+.spin{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--space2)}.spin .row{margin:0 0 8px}.spin input[type=range]{width:100%}.spin small{color:var(--muted)}
 .sides{display:flex;gap:8px;margin:0 0 10px}.sides .chip{flex:1}
 .stage svg{width:100%;height:auto;display:block;touch-action:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -154,6 +155,10 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   <div class="layout">
     <aside class="pv" aria-label="Preview">
       <div class="sides" id="sideRow" role="group" aria-label="Which side to preview"><button type="button" class="chip" data-side="front" aria-pressed="true">Front</button><button type="button" class="chip" data-side="back" aria-pressed="false">Flip to Back</button></div>
+      <div class="spin" id="spinBox" hidden>
+        <div class="row"><button type="button" class="chip" id="spinOn" aria-pressed="false">3D Spin</button><button type="button" class="chip" id="spinAuto" hidden>Auto-spin</button></div>
+        <label style="margin:0" id="turnWrap" hidden>Turn the tumbler <small id="turnOut">(front)</small><input type="range" id="turn" min="0" max="359" value="0"></label>
+      </div>
       <div class="stage"><svg id="svg" viewBox="0 0 520 400" role="img" aria-label="Preview of your design"></svg></div>
       <p class="pvnote" id="cap"></p>
       <p class="dims" id="dims"></p>
@@ -348,7 +353,8 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     leatherphoto:{base:['#5a3020','#4a2616'],grain:'#2a160a',burn:'#160803',glow:'rgba(255,205,165,.5)',blur:.5}
   };
   var svg=$('#svg'),W=520,H=400,PPI=40,view=null,drag=null;
-  var st={mode:'engrave',p:0,f:0,align:'middle',size:80,ox:0,oy:0,color:2,qa:{},side:'front',snapX:null,sides:{front:{ox:0,oy:0,align:'middle',size:80},back:{ox:0,oy:0,align:'middle',size:80}}};
+  var spinTimer=null;
+  var st={mode:'engrave',p:0,f:0,align:'middle',size:80,ox:0,oy:0,color:2,qa:{},side:'front',snapX:null,view3d:false,theta:0,sides:{front:{ox:0,oy:0,align:'middle',size:80},back:{ox:0,oy:0,align:'middle',size:80}}};
   function swapSide(to){st.sides[st.side]={ox:st.ox,oy:st.oy,align:st.align,size:st.size};st.side=to;var s=st.sides[to];st.ox=s.ox;st.oy=s.oy;st.align=s.align;st.size=s.size;st.snapX=null;$('#size').value=st.size}
   function sideState(side){return side===st.side?{ox:st.ox,oy:st.oy,align:st.align,size:st.size}:st.sides[side]}
   var files=[],MAXF=10*1024*1024,sending=false;
@@ -385,7 +391,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     if(p.shape==='tumbler'){el('rect',{x:ox,y:oy,width:w,height:16,fill:'#c9ced3'},body);el('rect',{x:ox+w*.18,y:oy,width:w*.1,height:h,fill:'rgba(255,255,255,.12)'},body)}
     return body;
   }
-  function drawText(body,p){
+  function drawText(body,p,spin){
     var L=lines(),m=MAT[p.material],f=FONTS[st.f],a=view.a,notes=[];
     if(!L.length&&st.side==='back')return {box:{width:0,height:0},notes:[],blank:true};
     if(!L.length)L=['Your Text Here'];
@@ -407,7 +413,17 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     var room={x:a.x-bb.x,y:a.y-bb.y,w:a.w-bb.width,h:a.h-bb.height};
     if(st.snapX){st.ox=st.snapX==='start'?-room.w/2:st.snapX==='end'?room.w/2:0;st.snapX=null}
     st.ox=Math.max(-room.w/2,Math.min(room.w/2,st.ox));st.oy=Math.max(-room.h/2,Math.min(room.h/2,st.oy));
-    g.setAttribute('transform','translate('+(room.x+room.w/2+st.ox)+' '+(room.y+room.h/2+st.oy)+')');
+    var tx=room.x+room.w/2+st.ox,ty=room.y+room.h/2+st.oy;
+    g.setAttribute('transform','translate('+tx+' '+ty+')');
+    if(spin){
+      /* wrap the text around the cup: its place on the cylinder turns with the slider */
+      var R=view.w/2,xc=view.ox+R,cxT=bb.x+bb.width/2+tx,rel=Math.max(-1,Math.min(1,(cxT-xc)/R));
+      var phi=Math.asin(rel)+(spin.back?Math.PI:0)+spin.theta,vis=Math.cos(phi);
+      if(vis<=.04){g.remove();return {box:bb,notes:[],hidden:true}}
+      var nc=xc+R*Math.sin(phi);
+      g.setAttribute('transform','translate('+nc+' 0) scale('+vis.toFixed(4)+' 1) translate('+(-cxT)+' 0) translate('+tx+' '+ty+')');
+      g.setAttribute('opacity',(.45+.55*Math.pow(vis,.6)).toFixed(3));
+    }
     if(fs*.7/PPI<MIN_LETTER_IN)notes.push('Letters are under '+MIN_LETTER_IN+' in tall and may not engrave cleanly. Shorten the text or use fewer lines.');
     return {box:bb,notes:notes};
   }
@@ -415,8 +431,26 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   function renderEngrave(){
     var p=PRODUCTS[st.p];
     while(svg.firstChild)svg.removeChild(svg.firstChild);
-    var body=drawProduct(p),r=drawText(body,p),a=view.a;
-    el('rect',{'class':'guide',x:a.x,y:a.y,width:a.w,height:a.h,fill:'none',stroke:'rgba(255,255,255,.6)','stroke-dasharray':'5 5','stroke-width':1.2,rx:4,'pointer-events':'none'},svg);
+    var body=drawProduct(p),a=view.a,r;
+    if(st.view3d&&p.shape==='tumbler'){
+      var cur=st.side,th=st.theta*Math.PI/180;
+      var md=el('defs',{},svg),mg=el('linearGradient',{id:'cylg',gradientUnits:'userSpaceOnUse',x1:view.ox,y1:0,x2:view.ox+view.w,y2:0},md);
+      [[0,0],[.16,.55],[.34,1],[.66,1],[.84,.55],[1,0]].forEach(function(t){el('stop',{offset:t[0],'stop-color':'#fff','stop-opacity':t[1]},mg)});
+      var mk=el('mask',{id:'cylmask',maskUnits:'userSpaceOnUse',x:view.ox,y:view.oy,width:view.w,height:view.h},md);
+      el('rect',{x:view.ox,y:view.oy,width:view.w,height:view.h,fill:'url(#cylg)'},mk);
+      var wrap=el('g',{mask:'url(#cylmask)'},body);
+      r=drawText(wrap,p,{theta:th,back:cur==='back'});
+      var other=cur==='back'?'front':'back';
+      if(linesFor(other).length||other==='front'){swapSide(other);var r2=drawText(wrap,p,{theta:th,back:other==='back'});swapSide(cur)}
+      r=r&&!r.hidden?r:{box:{width:0,height:0},notes:[],blank:false};
+      var ang=Math.round(st.theta);
+      $('#turnOut').textContent='('+(ang<20||ang>340?'front':ang>160&&ang<200?'back':ang+' degrees')+')';
+      $('#dims').textContent='3D view of the tumbler. Turn it to see the front and the back.';
+      $('#warn').hidden=true;$('#cap').textContent='Turn the slider or tap Auto-spin. Switch 3D Spin off to move and resize your text.';
+      return;
+    }
+    r=drawText(body,p);
+    if(!st.view3d)el('rect',{'class':'guide',x:a.x,y:a.y,width:a.w,height:a.h,fill:'none',stroke:'rgba(255,255,255,.6)','stroke-dasharray':'5 5','stroke-width':1.2,rx:4,'pointer-events':'none'},svg);
     var back=st.side==='back';
     if(back){var bt=el('text',{x:12,y:22,'font-family':'Inter, sans-serif','font-size':13,'font-weight':700,'letter-spacing':'.12em',fill:'rgba(255,255,255,.85)','pointer-events':'none'},svg);bt.textContent='BACK VIEW'}
     if(r.blank){
@@ -472,6 +506,9 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     $('#buyline').hidden=!on;
   }
   function render(){
+    var isTum=PRODUCTS[st.p].shape==='tumbler';
+    $('#spinBox').hidden=!isTum;
+    if(!isTum&&st.view3d){st.view3d=false;if(spinTimer){cancelAnimationFrame(spinTimer);spinTimer=null}$('#spinOn').setAttribute('aria-pressed','false');$('#turnWrap').hidden=true;$('#spinAuto').hidden=true;$('#sideRow').hidden=false}
     W=PRODUCTS[st.p].photo?400:520;H=400;svg.setAttribute('viewBox','0 0 '+W+' '+H);
     renderEngrave();
     showPrice();
@@ -516,6 +553,23 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     stage.classList.add('flip');setTimeout(go,220);
   }
   [].forEach.call($('#sideRow').children,function(b){b.addEventListener('click',function(){flipTo(b.dataset.side)})});
+  /* ---------- 3D spin (tumbler) ---------- */
+  function stopSpin(){if(spinTimer){cancelAnimationFrame(spinTimer);spinTimer=null}$('#spinAuto').textContent='Auto-spin';$('#spinAuto').setAttribute('aria-pressed','false')}
+  function set3d(on){
+    st.view3d=!!on;if(!on)stopSpin();
+    $('#spinOn').setAttribute('aria-pressed',st.view3d);$('#turnWrap').hidden=!st.view3d;$('#spinAuto').hidden=!st.view3d||reduceMotion;
+    $('#sideRow').hidden=st.view3d;
+    render();
+  }
+  function setTheta(v){st.theta=((v%360)+360)%360;$('#turn').value=Math.round(st.theta)}
+  $('#spinOn').addEventListener('click',function(){set3d(!st.view3d)});
+  $('#turn').addEventListener('input',function(){stopSpin();st.theta=+this.value;render()});
+  $('#spinAuto').addEventListener('click',function(){
+    if(spinTimer){stopSpin();return}
+    this.textContent='Stop';this.setAttribute('aria-pressed','true');
+    var last=null;
+    (function tick(ts){if(last==null)last=ts;setTheta(st.theta+(ts-last)*.05);last=ts;render();spinTimer=requestAnimationFrame(tick)})(performance.now());
+  });
   ['#b1','#b2','#b3'].forEach(function(i){$(i).addEventListener('focus',function(){flipTo('back')})});
   ['#l1','#l2','#l3'].forEach(function(i){$(i).addEventListener('focus',function(){flipTo('front')})});
   ['#l1','#l2','#l3','#b1','#b2','#b3'].forEach(function(s){$(s).addEventListener('input',render)});
@@ -530,7 +584,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
 
   /* ---------- drag to move text ---------- */
   function pt(e){var q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(svg.getScreenCTM().inverse())}
-  svg.addEventListener('pointerdown',function(e){if(!e.target.closest('.design'))return;var q=pt(e);drag={x:q.x-st.ox,y:q.y-st.oy};svg.setPointerCapture(e.pointerId);e.preventDefault()});
+  svg.addEventListener('pointerdown',function(e){if(st.view3d||!e.target.closest('.design'))return;var q=pt(e);drag={x:q.x-st.ox,y:q.y-st.oy};svg.setPointerCapture(e.pointerId);e.preventDefault()});
   svg.addEventListener('pointermove',function(e){if(!drag)return;var q=pt(e);st.ox=q.x-drag.x;st.oy=q.y-drag.y;render()});
   function endDrag(){drag=null}svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
 
@@ -636,10 +690,11 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     var btn=$('#send'),btn2=$('#buy');sending=true;btn.disabled=true;btn2.disabled=true;say('ok','Preparing...');
     try{
       try{
-        var cur=st.side;
+        var cur=st.side,was3d=st.view3d;st.view3d=false;
         var snap=function(side){if(st.side!==side){swapSide(side);render()}return pngBlob()};
         var pfP=snap('front'),pbP=linesFor('back').length?snap('back'):null;
-        if(st.side!==cur){swapSide(cur);syncAlign();syncSides();render()}
+        if(st.side!==cur){swapSide(cur);syncAlign();syncSides()}
+        st.view3d=was3d;render();
         var pf=await pfP;pf.name='engraving-preview.png';send.push(pf);
         if(pbP){var pk=await pbP;pk.name='engraving-preview-back.png';send.push(pk)}
       }catch(x){}
