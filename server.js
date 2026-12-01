@@ -301,29 +301,31 @@ function markPaid(s) {
   const pay = q.payments.find((pm) => pm.id === s.id || pm.id === s.payment_link) || q.payments.find((pm) => !pm.paid_at && pm.amount_cents === s.amount_total);
   if (!pay || pay.paid_at) return;
   pay.paid_at = nowIso(); pay.session = s.id;
+  if (typeof s.amount_total === 'number') { pay.paid_cents = s.amount_total; pay.tax_cents = (s.total_details && s.total_details.amount_tax) || 0; }
   if (q.status !== 'completed' && q.status !== 'cancelled') q.status = q.payments.every((x) => x.paid_at) ? 'paid' : 'in_progress';
   q.updated = nowIso(); saveQuotes();
   const c = C();
   sendMail({
-    to: c.alertTo, subject: 'Payment received: ' + money(pay.amount_cents) + ' for quote #' + q.num + ' (' + q.name + ')',
-    html: '<div style="font:15px Arial,sans-serif"><h2>Payment received</h2><p>' + esc(q.name) + ' paid <strong>' + money(pay.amount_cents) + '</strong> (' + esc(pay.label) + ') on quote #' + q.num + '.</p>' + btn(c.siteUrl + '/admin', 'Open Admin', '#222222') + '</div>',
-    text: q.name + ' paid ' + money(pay.amount_cents) + ' on quote #' + q.num + '.',
+    to: c.alertTo, subject: 'Payment received: ' + money(pay.paid_cents != null ? pay.paid_cents : pay.amount_cents) + ' for quote #' + q.num + ' (' + q.name + ')',
+    html: '<div style="font:15px Arial,sans-serif"><h2>Payment received</h2><p>' + esc(q.name) + ' paid <strong>' + money(pay.paid_cents != null ? pay.paid_cents : pay.amount_cents) + '</strong>' + (pay.tax_cents ? ' (includes ' + money(pay.tax_cents) + ' sales tax)' : '') + ' (' + esc(pay.label) + ') on quote #' + q.num + '.</p>' + btn(c.siteUrl + '/admin', 'Open Admin', '#222222') + '</div>',
+    text: q.name + ' paid ' + money(pay.paid_cents != null ? pay.paid_cents : pay.amount_cents) + (pay.tax_cents ? ' (includes ' + money(pay.tax_cents) + ' sales tax)' : '') + ' on quote #' + q.num + '.',
   }).catch(() => {});
   sendMail(receiptMail(q, pay)).then((r) => { if (!r.ok) console.error('receipt email failed for quote', q.num, r.error); }).catch(() => {});
 }
 function receiptMail(q, pay) {
   const c = C();
   const first = esc(q.name.split(/\s+/)[0]);
-  const amt = money(pay.amount_cents);
+  const amt = money(pay.paid_cents != null ? pay.paid_cents : pay.amount_cents);
+  const taxRow = pay.tax_cents ? '<tr><td style="padding:4px 16px 4px 0;color:#666">Sales tax</td><td>' + esc(money(pay.tax_cents)) + ' (included below)</td></tr>' : '';
   const html = '<div style="font:15px/1.6 Arial,sans-serif;max-width:560px"><h2 style="margin:0 0 8px">Thank you, ' + first + '. Your payment is received.</h2>' +
     '<table style="border-collapse:collapse;margin:12px 0"><tr><td style="padding:4px 16px 4px 0;color:#666">Order</td><td>Quote #' + q.num + '</td></tr>' +
     '<tr><td style="padding:4px 16px 4px 0;color:#666">Item</td><td>' + esc(pay.label) + '</td></tr>' +
-    '<tr><td style="padding:4px 16px 4px 0;color:#666">Amount paid</td><td><strong>' + esc(amt) + '</strong></td></tr>' +
+    taxRow + '<tr><td style="padding:4px 16px 4px 0;color:#666">Amount paid</td><td><strong>' + esc(amt) + '</strong></td></tr>' +
     '<tr><td style="padding:4px 16px 4px 0;color:#666">Paid</td><td>' + esc(new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'long', day: 'numeric' })) + '</td></tr></table>' +
     '<p><strong>What happens next:</strong> we send you a proof to approve before anything is engraved. Once you approve it, we make your piece and tell you when it is ready for pickup in Keyport, NJ.</p>' +
     '<p>Cancel within 12 hours for a refund minus a design fee. If we make a mistake, tell us within 3 days and we remake it or refund you. See our <a href="' + esc(c.siteUrl) + '/terms">Terms</a> and <a href="' + esc(c.siteUrl) + '/policies">Store Policies</a>.</p>' +
     '<p>Questions? Text or call ' + PHONE_DISPLAY + ', or just reply to this email.</p><p style="color:#888;font-size:12px">Cosmic Vibez Creations, Keyport, NJ 07735. Stripe may also email you its own payment receipt.</p></div>';
-  const plain = 'Thank you, ' + q.name.split(/\s+/)[0] + '. Your payment of ' + amt + ' for quote #' + q.num + ' (' + pay.label + ') is received. Next we send you a proof to approve before anything is engraved, then tell you when it is ready for pickup in Keyport, NJ. Questions? Text or call ' + PHONE_DISPLAY + ', or reply to this email.';
+  const plain = 'Thank you, ' + q.name.split(/\s+/)[0] + '. Your payment of ' + amt + ' for quote #' + q.num + ' (' + pay.label + (pay.tax_cents ? ', including ' + money(pay.tax_cents) + ' sales tax' : '') + ') is received. Next we send you a proof to approve before anything is engraved, then tell you when it is ready for pickup in Keyport, NJ. Questions? Text or call ' + PHONE_DISPLAY + ', or reply to this email.';
   return { to: q.email, subject: 'Your receipt from Cosmic Vibez Creations (quote #' + q.num + ')', html, text: plain, replyTo: c.alertTo };
 }
 
@@ -444,13 +446,24 @@ async function postBuy(req, res, id, query) {
   if (!env('STRIPE_SECRET_KEY')) return json(res, 200, { ok: true, url: null });
   const c = C();
   let s;
+  const sessionParams = {
+    mode: 'payment', 'line_items[0][quantity]': String(pr.qty), 'line_items[0][price_data][currency]': 'usd',
+    'line_items[0][price_data][unit_amount]': String(pr.each), 'line_items[0][price_data][product_data][name]': 'Cosmic Vibez Creations: ' + pr.name + ' (Quote #' + q.num + ')',
+    customer_email: q.email, 'metadata[quote_id]': q.id, 'metadata[quote_num]': String(q.num),
+    success_url: c.siteUrl + '/paid.html', cancel_url: c.siteUrl + '/studio',
+    billing_address_collection: 'required',
+  };
+  // Our listed prices are before tax. Stripe Tax adds sales tax on top, worked out from the billing address.
+  const taxParams = { 'automatic_tax[enabled]': 'true', 'line_items[0][price_data][tax_behavior]': 'exclusive' };
   try {
-    s = await stripePost('checkout/sessions', {
-      mode: 'payment', 'line_items[0][quantity]': String(pr.qty), 'line_items[0][price_data][currency]': 'usd',
-      'line_items[0][price_data][unit_amount]': String(pr.each), 'line_items[0][price_data][product_data][name]': 'Cosmic Vibez Creations: ' + pr.name + ' (Quote #' + q.num + ')',
-      customer_email: q.email, 'metadata[quote_id]': q.id, 'metadata[quote_num]': String(q.num),
-      success_url: c.siteUrl + '/paid.html', cancel_url: c.siteUrl + '/studio',
-    });
+    try {
+      s = await stripePost('checkout/sessions', Object.assign({}, sessionParams, taxParams));
+    } catch (e) {
+      // If Stripe Tax is not fully set up in the Stripe dashboard yet, keep selling (without tax) and say so loudly in the logs.
+      if (!/tax|origin|head office/i.test(e.message)) throw e;
+      console.error('STRIPE TAX NOT READY, checkout created WITHOUT sales tax for quote #' + q.num + ':', e.message);
+      s = await stripePost('checkout/sessions', sessionParams);
+    }
   } catch (e) { console.error('Stripe checkout failed for quote #' + q.num + ':', e.message); return json(res, 200, { ok: true, url: null }); }
   if (!/^https:\/\//.test(String(s.url || ''))) { console.error('Stripe returned no checkout URL for quote #' + q.num); return json(res, 200, { ok: true, url: null }); }
   q.payments.push({ id: s.id, url: s.url, amount_cents: pr.total, label: 'Buy now: ' + pr.name + ' x' + pr.qty, created: nowIso(), paid_at: null });
