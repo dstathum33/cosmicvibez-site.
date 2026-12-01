@@ -310,6 +310,10 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
      qs:[{k:'Set size',t:'select',o:['Single coaster','Set of 4','Set of 6','Other, I will explain in Notes']},
          {k:'Cork backing',t:'select',o:['Yes','No','Not sure']},
          {k:'Same text on every coaster',t:'select',o:['Yes','No, different text on each (list them in Notes)']}]},
+    {id:'heartcoaster',name:'Heart Wood Coaster',size:[4,3.48],area:[.85,.75,2.3,1.5],material:'wood',shape:'heart',
+     qs:[{k:'Set size',t:'select',o:['Single coaster','Set of 4','Set of 6','Other, I will explain in Notes']},
+         {k:'Cork backing',t:'select',o:['Yes','No','Not sure']},
+         {k:'Same text on every coaster',t:'select',o:['Yes','No, different text on each (list them in Notes)']}]},
     {id:'tumbler',name:'20 oz Tumbler',size:[3.4,7.2],area:[.35,2.2,2.7,3.4],material:'steel',shape:'tumbler',
      qs:[{k:'Tumbler size',t:'select',o:['20 oz','30 oz','40 oz','Other, I will explain in Notes']},
          {k:'Tumbler color',t:'text',p:'Example: black, white, navy'},
@@ -345,7 +349,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   /* PRICES come from the admin page (/admin/prices) through /api/prices. Until they load, or when a price is blank,
      customers see "we'll reply with your quote". */
   var PRICES=null;
-  var PRICE_Q={board:'Board size',coaster:'Set size',woodcoaster:'Set size',tumbler:'Tumbler size',sign:'Sign size'};
+  var PRICE_Q={board:'Board size',coaster:'Set size',woodcoaster:'Set size',heartcoaster:'Set size',tumbler:'Tumbler size',sign:'Sign size'};
   var BUY=false;
   var MIN_LETTER_IN=0.12;
   /* ================================================================================== */
@@ -371,6 +375,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   function say(c,t){var m=$('#msg');m.className=c;m.textContent=t}
 
   /* ---------- engraving preview (adapted from the live engraving preview) ---------- */
+  var HEART_D='M16.9 1.4 L16.2 2.0 L15.8 2.0 L14.6 2.6 L14.1 2.6 L13.9 2.9 L13.3 3.0 L11.9 4.1 L11.4 4.2 L10.8 4.9 L9.6 5.4 L9.1 5.9 L8.3 7.0 L8.0 7.0 L6.9 8.2 L5.3 10.1 L4.8 11.1 L4.2 11.6 L3.6 13.2 L2.5 14.7 L2.5 15.1 L1.8 16.7 L1.6 18.2 L1.1 19.1 L1.1 19.9 L0.7 21.2 L0.6 23.2 L0.3 23.8 L0.3 25.8 L0.1 27.0 L0.1 30.0 L0.0 30.1 L0.7 36.3 L1.0 36.8 L1.1 38.3 L1.5 39.1 L1.8 41.1 L2.9 43.7 L3.1 44.9 L3.9 46.4 L4.2 47.9 L4.7 48.4 L4.8 49.2 L5.3 49.9 L5.5 50.8 L6.0 51.3 L6.0 51.8 L6.5 52.6 L6.7 53.3 L7.5 54.6 L7.9 55.9 L8.4 56.4 L9.4 58.7 L10.2 59.6 L10.3 60.3 L11.5 61.8 L11.6 62.4 L12.5 63.4 L12.8 64.3 L13.5 65.4 L14.2 66.1 L14.3 66.6 L15.7 68.2 L15.7 68.4 L16.3 69.1 L16.7 70.0 L18.1 71.4 L22.2 76.7 L22.2 77.0 L23.7 78.4 L25.5 80.5 L25.8 80.7 L26.5 81.6 L29.6 84.7 L30.3 85.8 L30.8 86.2 L31.3 86.8 L31.7 87.0 L33.4 88.9 L33.8 89.1 L34.4 89.9 L35.7 91.1 L35.9 91.1 L37.0 92.4 L38.0 93.2 L38.4 93.3 L39.1 94.2 L39.9 94.7 L41.2 96.2 L43.0 97.5 L44.6 99.1 L45.5 99.7 L46.8 100.0 L47.1 99.6 L47.8 99.5 L49.0 98.4 L49.8 98.2 L51.0 97.0 L52.5 95.9 L53.0 95.8 L53.7 95.1 L54.1 95.0 L56.3 93.2 L56.9 93.0 L57.5 92.4 L58.6 91.7 L60.0 90.4 L60.4 90.3 L61.8 88.9 L62.0 88.9 L62.5 88.4 L63.2 88.0 L64.2 87.0 L64.7 86.8 L65.5 85.9 L66.3 85.5 L66.7 84.9 L67.2 84.7 L70.0 82.2 L70.5 82.0 L71.7 80.7 L72.1 80.5 L72.9 79.6 L73.3 79.5 L74.0 78.6 L74.4 78.4 L77.8 75.0 L78.2 74.3 L78.6 74.2 L80.2 72.5 L80.5 72.4 L81.2 71.3 L81.7 71.1 L84.2 68.2 L85.4 66.4 L85.4 66.1 L85.9 65.8 L88.6 62.4 L89.2 61.4 L89.2 61.2 L89.9 60.4 L90.0 59.9 L91.5 57.9 L91.5 57.6 L92.7 55.9 L92.8 55.4 L93.7 54.2 L94.6 52.1 L95.1 51.6 L95.1 51.3 L96.3 48.9 L96.4 48.3 L97.1 47.4 L97.2 46.4 L97.7 45.5 L98.3 43.7 L98.4 42.8 L98.6 42.5 L98.9 40.8 L99.4 38.7 L99.8 34.5 L100.0 33.9 L99.8 27.5 L99.5 25.4 L99.2 24.5 L99.2 23.8 L98.7 21.8 L98.4 21.4 L98.3 20.4 L98.1 20.1 L97.7 18.8 L97.1 17.9 L96.9 17.0 L95.9 15.7 L95.5 14.9 L93.7 12.9 L93.7 12.6 L93.3 12.2 L93.1 12.2 L91.4 10.4 L91.2 10.4 L89.7 9.1 L89.3 9.1 L88.2 8.0 L87.5 7.9 L86.4 7.0 L85.7 6.8 L85.2 6.3 L83.8 5.9 L82.9 5.4 L81.4 5.1 L81.1 4.9 L80.0 4.7 L78.6 4.2 L77.4 4.2 L76.5 3.9 L72.6 3.9 L69.3 4.3 L68.7 4.2 L68.2 4.3 L67.9 4.7 L66.5 4.9 L65.7 5.4 L65.0 5.4 L63.9 6.1 L63.5 6.1 L63.3 6.3 L63.0 6.3 L60.2 8.0 L59.4 8.3 L58.9 8.9 L57.7 9.9 L57.2 9.9 L56.1 11.2 L55.7 11.2 L55.0 12.0 L54.0 12.5 L53.3 13.7 L52.2 14.3 L51.3 14.5 L50.2 13.8 L45.5 8.4 L44.7 7.9 L43.9 7.0 L43.6 7.0 L42.3 5.7 L41.3 4.9 L40.7 4.7 L39.4 3.7 L39.1 3.7 L38.4 3.3 L38.1 2.9 L37.4 2.8 L36.7 2.2 L36.0 2.1 L34.9 1.4 L34.3 1.4 L32.3 0.7 L30.5 0.5 L30.3 0.3 L26.9 0.1 L26.8 0.0 L22.8 0.0 L21.3 0.5 Z';
   function drawProduct(p){
     PPI=Math.min((W-40)/p.size[0],(H-40)/p.size[1]);
     var w=p.size[0]*PPI,h=p.size[1]*PPI,ox=(W-w)/2,oy=(H-h)/2,m=MAT[p.material];
@@ -388,6 +393,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     el('feGaussianBlur',{'in':'d',stdDeviation:m.blur},burn);
     var clip=el('clipPath',{id:'shape'},d);
     if(p.shape==='round')el('circle',{cx:ox+w/2,cy:oy+h/2,r:w/2},clip);
+    else if(p.shape==='heart')el('path',{d:HEART_D,transform:'translate('+ox+' '+oy+') scale('+(w/100)+' '+(h/100)+')'},clip);
     else el('rect',{x:ox,y:oy,width:w,height:h,rx:p.shape==='tumbler'?w*.12:(p.radius||0)*PPI},clip);
     if(!p.photo)el('ellipse',{cx:W/2,cy:oy+h+8,rx:w*.46,ry:7,fill:'rgba(0,0,0,.25)'},svg);
     var body=el('g',{'clip-path':'url(#shape)'},svg);
