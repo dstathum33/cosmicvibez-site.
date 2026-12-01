@@ -12,6 +12,7 @@ const crypto = require('crypto');
 
 const PUBLIC = path.join(__dirname, 'public');
 const PHONE_DISPLAY = '908-248-2374';
+const BUSINESS_EMAIL = 'cosmos@cosmicvibezcreations.com';
 const PHONE_DIGITS = '19082482374';
 
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== '' ? process.env[k] : d);
@@ -241,7 +242,7 @@ function confirmMail(q) {
   const html = '<div style="font:15px/1.6 Arial,sans-serif;max-width:560px"><h2 style="margin:0 0 8px">We got your quote request, ' + first + '.</h2>' +
     '<p>You asked about <strong>' + esc(q.need.join(' and ')) + '</strong>' + (q.item ? ' (' + esc(q.item) + ')' : '') + '. We will review it and reply with your free, no-obligation quote.</p>' +
     '<p>Nothing is made until you approve a proof and payment is received. Details are on our <a href="' + esc(c.siteUrl) + '/policies">Store Policies</a> page.</p>' +
-    '<p>Questions? Text or call ' + PHONE_DISPLAY + ', or just reply to this email.</p><p style="color:#888;font-size:12px">Cosmic Vibez Creations, Keyport, NJ 07735</p></div>';
+    '<p>Questions? Email ' + BUSINESS_EMAIL + ', or text or call ' + PHONE_DISPLAY + '.</p><p style="color:#888;font-size:12px">Cosmic Vibez Creations, Keyport, NJ 07735</p></div>';
   const plain = 'We got your quote request. We will review it and reply with your free, no-obligation quote. Nothing is made until you approve a proof and payment is received. Questions? Text or call ' + PHONE_DISPLAY + '.';
   return { to: q.email, subject: 'We got your quote request (#' + q.num + ')', html, text: plain, replyTo: c.alertTo };
 }
@@ -324,8 +325,8 @@ function receiptMail(q, pay) {
     '<tr><td style="padding:4px 16px 4px 0;color:#666">Paid</td><td>' + esc(new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'long', day: 'numeric' })) + '</td></tr></table>' +
     '<p><strong>What happens next:</strong> we send you a proof to approve before anything is engraved. Once you approve it, we make your piece and tell you when it is ready for pickup in Keyport, NJ.</p>' +
     '<p>Cancel within 12 hours for a refund minus a design fee. If we make a mistake, tell us within 3 days and we remake it or refund you. See our <a href="' + esc(c.siteUrl) + '/terms">Terms</a> and <a href="' + esc(c.siteUrl) + '/policies">Store Policies</a>.</p>' +
-    '<p>Questions? Text or call ' + PHONE_DISPLAY + ', or just reply to this email.</p><p style="color:#888;font-size:12px">Cosmic Vibez Creations, Keyport, NJ 07735. Stripe may also email you its own payment receipt.</p></div>';
-  const plain = 'Thank you, ' + q.name.split(/\s+/)[0] + '. Your payment of ' + amt + ' for quote #' + q.num + ' (' + pay.label + (pay.tax_cents ? ', including ' + money(pay.tax_cents) + ' sales tax' : '') + ') is received. Next we send you a proof to approve before anything is engraved, then tell you when it is ready for pickup in Keyport, NJ. Questions? Text or call ' + PHONE_DISPLAY + ', or reply to this email.';
+    '<p>Questions? Email ' + BUSINESS_EMAIL + ', or text or call ' + PHONE_DISPLAY + '.</p><p style="color:#888;font-size:12px">Cosmic Vibez Creations, Keyport, NJ 07735. Stripe may also email you its own payment receipt.</p></div>';
+  const plain = 'Thank you, ' + q.name.split(/\s+/)[0] + '. Your payment of ' + amt + ' for quote #' + q.num + ' (' + pay.label + (pay.tax_cents ? ', including ' + money(pay.tax_cents) + ' sales tax' : '') + ') is received. Next we send you a proof to approve before anything is engraved, then tell you when it is ready for pickup in Keyport, NJ. Questions? Email ' + BUSINESS_EMAIL + ', or text or call ' + PHONE_DISPLAY + '.';
   return { to: q.email, subject: 'Your receipt from Cosmic Vibez Creations (quote #' + q.num + ')', html, text: plain, replyTo: c.alertTo };
 }
 
@@ -497,7 +498,7 @@ async function createPayLink(req, res, q) {
     const first = esc(q.name.split(/\s+/)[0]);
     const r = await sendMail({
       to: q.email, replyTo: c.alertTo, subject: 'Your Cosmic Vibez Creations payment link (quote #' + q.num + ')',
-      html: '<div style="font:15px/1.6 Arial,sans-serif;max-width:560px"><h2 style="margin:0 0 8px">Hi ' + first + ', your payment link is ready.</h2><p>' + esc(label) + ': <strong>' + money(cents) + '</strong></p><p>' + btn(url, 'Pay ' + money(cents), '#7c5cff') + '</p><p>By paying you agree to our <a href="' + esc(c.siteUrl) + '/policies">Store Policies</a>. Questions? Text or call ' + PHONE_DISPLAY + ', or reply to this email.</p></div>',
+      html: '<div style="font:15px/1.6 Arial,sans-serif;max-width:560px"><h2 style="margin:0 0 8px">Hi ' + first + ', your payment link is ready.</h2><p>' + esc(label) + ': <strong>' + money(cents) + '</strong></p><p>' + btn(url, 'Pay ' + money(cents), '#7c5cff') + '</p><p>By paying you agree to our <a href="' + esc(c.siteUrl) + '/policies">Store Policies</a>. Questions? Email ' + BUSINESS_EMAIL + ', or text or call ' + PHONE_DISPLAY + '.</p></div>',
       text: 'Your payment link (' + label + ', ' + money(cents) + '): ' + url + '\nQuestions? Text or call ' + PHONE_DISPLAY + '.',
     });
     emailed = r.ok;
