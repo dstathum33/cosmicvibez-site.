@@ -306,6 +306,10 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
          {k:'Shape',t:'select',o:['Round (shown)','Square']},
          {k:'Cork backing',t:'select',o:['Yes','No','Not sure']},
          {k:'Same text on every coaster',t:'select',o:['Yes','No, different text on each (list them in Notes)']}]},
+    {id:'woodcoaster',name:'Round Wood Coaster',size:[4,4],area:[.6,.6,2.8,2.8],material:'wood',shape:'round',
+     qs:[{k:'Set size',t:'select',o:['Single coaster','Set of 4','Set of 6','Other, I will explain in Notes']},
+         {k:'Cork backing',t:'select',o:['Yes','No','Not sure']},
+         {k:'Same text on every coaster',t:'select',o:['Yes','No, different text on each (list them in Notes)']}]},
     {id:'tumbler',name:'20 oz Tumbler',size:[3.4,7.2],area:[.35,2.2,2.7,3.4],material:'steel',shape:'tumbler',
      qs:[{k:'Tumbler size',t:'select',o:['20 oz','30 oz','40 oz','Other, I will explain in Notes']},
          {k:'Tumbler color',t:'text',p:'Example: black, white, navy'},
@@ -341,7 +345,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   /* PRICES come from the admin page (/admin/prices) through /api/prices. Until they load, or when a price is blank,
      customers see "we'll reply with your quote". */
   var PRICES=null;
-  var PRICE_Q={board:'Board size',coaster:'Set size',tumbler:'Tumbler size',sign:'Sign size'};
+  var PRICE_Q={board:'Board size',coaster:'Set size',woodcoaster:'Set size',tumbler:'Tumbler size',sign:'Sign size'};
   var BUY=false;
   var MIN_LETTER_IN=0.12;
   /* ================================================================================== */

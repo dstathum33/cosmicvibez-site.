@@ -130,6 +130,7 @@ const PRICE_DEFAULTS = {
   tag: { name: 'Leather Keychain Tag', q: null, items: ['_base'], tiers: [0.4, 0.7, 1.1], seed: { _base: 25 } },
   board: { name: 'Cutting Board', q: 'Board size', items: ['Small (about 8 x 6 in)', 'Medium (about 11 x 8 in)', 'Large (about 15 x 11 in)'], tiers: [5, 12, 24, 40], seed: { 'Small (about 8 x 6 in)': 20, 'Medium (about 11 x 8 in)': 35, 'Large (about 15 x 11 in)': 50 } },
   coaster: { name: 'Slate Coaster', q: 'Set size', items: ['Single coaster', 'Set of 4', 'Set of 6'], tiers: [2, 4, 6, 8], seed: { 'Single coaster': 5, 'Set of 4': 15, 'Set of 6': 25 } },
+  woodcoaster: { name: 'Round Wood Coaster', q: 'Set size', items: ['Single coaster', 'Set of 4', 'Set of 6'], tiers: [2, 4, 6, 8], seed: { 'Single coaster': 5, 'Set of 4': 15, 'Set of 6': 25 } },
   tumbler: { name: '20 oz Tumbler', q: 'Tumbler size', items: ['20 oz', '30 oz', '40 oz'], tiers: [2, 4, 6, 9.5], seed: { '20 oz': 25, '30 oz': 40, '40 oz': 50 } },
   sign: { name: 'Acrylic Sign', q: 'Sign size', items: ['4 x 4 in', '6 x 6 in', '8 x 8 in', '8 x 10 in', '12 x 8 in'], tiers: [8, 20, 40, 60], seed: { '4 x 4 in': 20, '6 x 6 in': 35, '8 x 8 in': 50, '8 x 10 in': 50, '12 x 8 in': 100 } },
   patch: { name: 'Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 25 } },
@@ -169,7 +170,12 @@ function sanitizePrices(input) {
   return out;
 }
 let prices = defaultPrices();
-try { prices = sanitizePrices({ products: JSON.parse(fs.readFileSync(PRICES_FILE, 'utf8')).products }); }
+try {
+  const saved = JSON.parse(fs.readFileSync(PRICES_FILE, 'utf8')).products || {};
+  const seeded = defaultPrices();
+  for (const id of Object.keys(PRICE_DEFAULTS)) if (!saved[id]) saved[id] = seeded[id]; /* a product added later starts with its starting prices */
+  prices = sanitizePrices({ products: saved });
+}
 catch (e) { if (e.code !== 'ENOENT') console.error('prices.json could not be read, using blank prices:', e.message); }
 function savePrices() {
   const tmp = PRICES_FILE + '.tmp';
