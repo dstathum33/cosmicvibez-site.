@@ -132,6 +132,7 @@ const PRICE_DEFAULTS = {
   coaster: { name: 'Slate Coaster', q: 'Set size', items: ['Single coaster', 'Set of 4', 'Set of 6'], tiers: [2, 4, 6, 8], seed: { 'Single coaster': 5, 'Set of 4': 15, 'Set of 6': 25 } },
   woodcoaster: { name: 'Round Wood Coaster', q: 'Set size', items: ['Single coaster', 'Set of 4', 'Set of 6'], tiers: [2, 4, 6, 8], seed: { 'Single coaster': 5, 'Set of 4': 15, 'Set of 6': 25 } },
   heartcoaster: { name: 'Heart Wood Coaster', q: 'Set size', items: ['Single coaster', 'Set of 4', 'Set of 6'], tiers: [2, 4, 6, 8], seed: { 'Single coaster': 5, 'Set of 4': 15, 'Set of 6': 25 } },
+  hexcoaster: { name: 'Hexagon Wood Coaster', q: 'Set size', items: ['Single coaster', 'Set of 4', 'Set of 6'], tiers: [2, 4, 6, 8], seed: { 'Single coaster': 5, 'Set of 4': 15, 'Set of 6': 25 } },
   tumbler: { name: '20 oz Tumbler', q: 'Tumbler size', items: ['20 oz', '30 oz', '40 oz'], tiers: [2, 4, 6, 9.5], seed: { '20 oz': 25, '30 oz': 40, '40 oz': 50 } },
   sign: { name: 'Acrylic Sign', q: 'Sign size', items: ['4 x 4 in', '6 x 6 in', '8 x 8 in', '8 x 10 in', '12 x 8 in'], tiers: [8, 20, 40, 60], seed: { '4 x 4 in': 20, '6 x 6 in': 35, '8 x 8 in': 50, '8 x 10 in': 50, '12 x 8 in': 100 } },
   patch: { name: 'Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 25 } },
