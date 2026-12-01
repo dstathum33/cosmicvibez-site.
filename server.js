@@ -243,7 +243,7 @@ function confirmMail(q) {
     '<p>You asked about <strong>' + esc(q.need.join(' and ')) + '</strong>' + (q.item ? ' (' + esc(q.item) + ')' : '') + '. We will review it and reply with your free, no-obligation quote.</p>' +
     '<p>Nothing is made until you approve a proof and payment is received. Details are on our <a href="' + esc(c.siteUrl) + '/policies">Store Policies</a> page.</p>' +
     '<p>Questions? Email ' + BUSINESS_EMAIL + ', or text or call ' + PHONE_DISPLAY + '.</p><p style="color:#888;font-size:12px">Cosmic Vibez Creations, Keyport, NJ 07735</p></div>';
-  const plain = 'We got your quote request. We will review it and reply with your free, no-obligation quote. Nothing is made until you approve a proof and payment is received. Questions? Text or call ' + PHONE_DISPLAY + '.';
+  const plain = 'We got your quote request. We will review it and reply with your free, no-obligation quote. Nothing is made until you approve a proof and payment is received. Questions? Email ' + BUSINESS_EMAIL + ', or text or call ' + PHONE_DISPLAY + '.';
   return { to: q.email, subject: 'We got your quote request (#' + q.num + ')', html, text: plain, replyTo: c.alertTo };
 }
 
@@ -499,7 +499,7 @@ async function createPayLink(req, res, q) {
     const r = await sendMail({
       to: q.email, replyTo: c.alertTo, subject: 'Your Cosmic Vibez Creations payment link (quote #' + q.num + ')',
       html: '<div style="font:15px/1.6 Arial,sans-serif;max-width:560px"><h2 style="margin:0 0 8px">Hi ' + first + ', your payment link is ready.</h2><p>' + esc(label) + ': <strong>' + money(cents) + '</strong></p><p>' + btn(url, 'Pay ' + money(cents), '#7c5cff') + '</p><p>By paying you agree to our <a href="' + esc(c.siteUrl) + '/policies">Store Policies</a>. Questions? Email ' + BUSINESS_EMAIL + ', or text or call ' + PHONE_DISPLAY + '.</p></div>',
-      text: 'Your payment link (' + label + ', ' + money(cents) + '): ' + url + '\nQuestions? Text or call ' + PHONE_DISPLAY + '.',
+      text: 'Your payment link (' + label + ', ' + money(cents) + '): ' + url + '\nQuestions? Email ' + BUSINESS_EMAIL + ', or text or call ' + PHONE_DISPLAY + '.',
     });
     emailed = r.ok;
   }
