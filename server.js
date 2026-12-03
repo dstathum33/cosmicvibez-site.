@@ -141,6 +141,7 @@ const PRICE_DEFAULTS = {
   pettag: { name: 'Pet ID Tag', q: null, items: ['_base'], tiers: [1, 2, 4, 8], seed: { _base: 8 } },
   wallet: { name: 'Leather-Style Wallet', q: null, items: ['_base'], tiers: [6, 15, 30, 60], seed: { _base: 30 } },
   keychain: { name: 'Stainless Steel Keychain', q: null, items: ['_base'], tiers: [1, 2, 3.5, 5], seed: { _base: 10 } },
+  bottleopener: { name: 'Wood Bottle Opener Keychain', q: null, items: ['_base'], tiers: [2, 4, 7, 10], seed: { _base: 12 } },
   acaciaboard: { name: 'Acacia Serving Board', q: null, items: ['_base'], tiers: [8, 20, 40, 80], seed: { _base: 35 }, maxQty: 2 },
   patch: { name: 'Rectangle Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },
   roundpatch: { name: 'Round Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },
