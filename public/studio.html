@@ -346,6 +346,11 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
        'Cat face (purple)':{size:[1.25,1.258],area:[.2,.5,.85,.5],material:'alupurple',shape:'petcat',photo:'/img/studio-pet-cat.webp'}},
      qs:[{k:'Shape',t:'select',o:['Bone (blue)','Heart (red)','Paw (purple)','Cat face (purple)']},
          {k:'Back of tag',t:'select',o:['Same info as the front','Different info (flip to Back and add it)']}]},
+    {id:'keychain',name:'Stainless Steel Keychain',size:[3.2,1.79],area:[1.3,.78,1.7,.34],material:'silverphoto',shape:'rect',radius:.05,photo:'/img/studio-key-bar.webp',variantKey:'Style',
+     variants:{'Bar':{size:[3.2,1.79],area:[1.3,.78,1.7,.34],material:'silverphoto',shape:'rect',radius:.05,photo:'/img/studio-key-bar.webp'},
+       'Round disc':{size:[2.08,1.82],area:[.16,.9,.8,.6],material:'silverphoto',shape:'rect',radius:.05,photo:'/img/studio-key-disc.webp',sample:'Mom'}},
+     qs:[{k:'Style',t:'select',o:['Bar','Round disc']},
+         {k:'Back of keychain',t:'select',o:['Same info as the front','Different info (flip to Back and add it)']}]},
     {id:'acaciaboard',name:'Acacia Serving Board',size:[6.06,15],area:[1.45,5.0,4.1,7.3],material:'acacia',shape:'rect',radius:0,photo:'/img/studio-acaciaboard.webp',
      qs:[{k:'Used for food',t:'select',o:['Yes (we suggest a food-safe finish)','Display only']},
          {k:'Engrave both sides',t:'select',o:['No','Yes (put back text in Notes)']}]},
@@ -395,6 +400,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     alupurple:{base:['#8a35b8','#5f1f86'],grain:'#4a1670',burn:'#f8eeff',glow:'rgba(0,0,0,.35)',blur:.2,metal:true},
     acacia:{base:['#6b3d1c','#4a2810'],grain:'#2a160a',burn:'#120803',glow:'rgba(255,215,170,.4)',blur:.45},
     leather:{base:['#8a5532','#6d3f22'],grain:'#4a2a14',burn:'#2a160a',glow:'rgba(255,220,190,.35)',blur:.5},
+    silverphoto:{base:['#c9ccd0','#9da1a6'],grain:'#7d8186',burn:'#25282c',glow:'rgba(255,255,255,.5)',blur:.25,metal:true},
     leatherphoto:{base:['#5a3020','#4a2616'],grain:'#2a160a',burn:'#160803',glow:'rgba(255,205,165,.5)',blur:.5}
   };
   var svg=$('#svg'),W=520,H=400,PPI=40,view=null,drag=null;
@@ -576,6 +582,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
       box.appendChild(b);
     });
   }
+  function applySample(){var p=curP(),l1=$('#l1'),want=p.sample||'';if(!l1.value.trim()||l1.value===st.sampled){l1.value=want;st.sampled=want}}
   function renderQs(){
     var p=PRODUCTS[st.p],box=$('#prodQs');box.innerHTML='';
     $('#qTitle').textContent='3. A few questions about the '+(p.id==='tag'?'leather tag':p.name.toLowerCase());
@@ -585,7 +592,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
       var lab=document.createElement('label'),inp;lab.appendChild(document.createTextNode(q.k+' '));
       if(q.t==='select'){inp=document.createElement('select');q.o.forEach(function(o){var op=document.createElement('option');op.value=o;op.textContent=o;inp.appendChild(op)});st.qa[q.k]=q.o[0]}
       else{inp=document.createElement('input');inp.type='text';inp.maxLength=80;inp.autocomplete='off';if(q.p)inp.placeholder=q.p;st.qa[q.k]=''}
-      inp.addEventListener('input',function(){st.qa[q.k]=inp.value;render()});
+      inp.addEventListener('input',function(){st.qa[q.k]=inp.value;applySample();render()});
       lab.appendChild(inp);box.appendChild(lab);
     });
   }
