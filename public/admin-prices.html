@@ -96,7 +96,16 @@ input:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:1p
         row.appendChild(money(id,d.items[k],function(v){d.items[k]=v},'Price for '+(k==='_base'?m.name:k)));
         rows.appendChild(row);
       });
-      a.appendChild(rows);card.appendChild(a);
+      a.appendChild(rows);
+      if(m.engrave){
+        a.appendChild(h('h3',{text:'Engraving extra',style:'margin-top:14px'}));
+        a.appendChild(h('p',{'class':'help',text:'Added to the item price when the customer adds engraving text or artwork. The item price above is the item alone.'}));
+        var er=h('div',{'class':'rows'}),erow=h('div',{'class':'row'});
+        erow.appendChild(h('div',{'class':'lab',text:'Engraving'}));
+        erow.appendChild(money(id,d.engrave,function(v){d.engrave=v},'Engraving extra for '+m.name));
+        er.appendChild(erow);a.appendChild(er);
+      }
+      card.appendChild(a);
       var b=h('div');b.appendChild(h('h3',{text:'Size add-on (bigger engraving costs more)'}));
       b.appendChild(h('p',{'class':'help',text:'Each step says: up to this many square inches, add this much. The last step also covers anything larger. Example: up to 4 sq in adds $0, up to 12 sq in adds $6.'}));
       var steps=h('div',{'class':'rows'});

@@ -330,9 +330,8 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
      qs:[{k:'Set size',t:'select',o:['Single coaster','Set of 4','Set of 6','Other, I will explain in Notes']},
          {k:'Cork backing',t:'select',o:['Yes','No','Not sure']},
          {k:'Same text on every coaster',t:'select',o:['Yes','No, different text on each (list them in Notes)']}]},
-    {id:'tumbler',name:'20 oz Tumbler',size:[3.4,7.2],area:[.35,2.2,2.7,3.4],material:'steel',shape:'tumbler',
-     qs:[{k:'Tumbler size',t:'select',o:['20 oz','30 oz','40 oz','Other, I will explain in Notes']},
-         {k:'Tumbler color',t:'text',p:'Example: black, white, navy'},
+    {id:'tumbler',name:'20 oz Tumbler',size:[2.8,8.2],area:[.3,2.4,2.2,3.6],material:'steel',shape:'tumbler',photo:'/img/studio-tumbler.webp',
+     qs:[{k:'Tumbler color',t:'text',p:'Example: black, white, navy'},
          {k:'Wraps around the cup',t:'select',o:['No, one spot on the front','Yes, wrap-around design']},
          {k:'Needs lid or straw',t:'select',o:['No','Yes']}]},
     {id:'sign',name:'Acrylic Sign',size:[12,8],area:[1,1,10,6],material:'acrylic',shape:'rect',radius:.3,
@@ -340,7 +339,11 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
          {k:'Thickness',t:'select',o:['Not sure, recommend for me','1/8 inch','1/4 inch']},
          {k:'Sign size',t:'select',o:['4 x 4 in','6 x 6 in','8 x 8 in','8 x 10 in','12 x 8 in','Other size, I will explain in Notes']},
          {k:'How it displays',t:'select',o:['Standing base','Wall mount','Hanging']}]},
-    {id:'patch',name:'Leather Patch',size:[3.5,2.25],area:[.35,.3,2.8,1.65],material:'leather',shape:'rect',radius:.35,
+    {id:'patch',name:'Rectangle Leather Patch',size:[3.5,2.51],area:[.45,.4,2.6,1.7],material:'leatherphoto',shape:'rect',radius:.2,photo:'/img/studio-patch.webp',
+     qs:[{k:'Goes on',t:'select',o:['Hat','Jacket or bag','Other, I will explain in Notes']},
+         {k:'How it attaches',t:'select',o:['Not sure, recommend for me','Sew-on','Adhesive backing']},
+         {k:'Leather color',t:'select',o:['Brown (shown)','Black','Tan']}]},
+    {id:'roundpatch',name:'Round Leather Patch',size:[3,3],area:[.5,.85,2,1.3],material:'leatherphoto',shape:'round',photo:'/img/studio-roundpatch.webp',
      qs:[{k:'Goes on',t:'select',o:['Hat','Jacket or bag','Other, I will explain in Notes']},
          {k:'How it attaches',t:'select',o:['Not sure, recommend for me','Sew-on','Adhesive backing']},
          {k:'Leather color',t:'select',o:['Brown (shown)','Black','Tan']}]}
@@ -365,7 +368,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   /* PRICES come from the admin page (/admin/prices) through /api/prices. Until they load, or when a price is blank,
      customers see "we'll reply with your quote". */
   var PRICES=null;
-  var PRICE_Q={board:'Board size',coaster:'Set size',woodcoaster:'Set size',heartcoaster:'Set size',hexcoaster:'Set size',slatehex:'Set size',slateheart:'Set size',slatesquare:'Set size',tumbler:'Tumbler size',sign:'Sign size'};
+  var PRICE_Q={board:'Board size',coaster:'Set size',woodcoaster:'Set size',heartcoaster:'Set size',hexcoaster:'Set size',slatehex:'Set size',slateheart:'Set size',slatesquare:'Set size',sign:'Sign size'};
   var BUY=false;
   var MIN_LETTER_IN=0.12;
   /* ================================================================================== */
@@ -414,7 +417,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     else el('rect',{x:ox,y:oy,width:w,height:h,rx:p.shape==='tumbler'?w*.12:(p.radius||0)*PPI},clip);
     if(!p.photo)el('ellipse',{cx:W/2,cy:oy+h+8,rx:w*.46,ry:7,fill:'rgba(0,0,0,.25)'},svg);
     var body=el('g',{'clip-path':'url(#shape)'},svg);
-    if(p.photo&&st.side!=='back'){var im=el('image',{x:ox,y:oy,width:w,height:h,preserveAspectRatio:'xMidYMid slice'},body);im.setAttribute('href',p.photo);return body}
+    if(p.photo&&(st.side!=='back'||p.shape==='tumbler')){var im=el('image',{x:ox,y:oy,width:w,height:h,preserveAspectRatio:'xMidYMid slice'},body);im.setAttribute('href',p.photo);return body}
     el('rect',{x:ox,y:oy,width:w,height:h,fill:'url(#base)'},body);
     el('rect',{x:ox,y:oy,width:w,height:h,fill:m.grain,filter:'url(#grain)'},body);
     if(p.shape==='tumbler'){el('rect',{x:ox,y:oy,width:w,height:16,fill:'#c9ced3'},body);el('rect',{x:ox+w*.18,y:oy,width:w*.1,height:h,fill:'rgba(255,255,255,.12)'},body)}
@@ -510,14 +513,16 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     if(item===''||item===undefined||isNaN(Number(item)))return null;
     var t=pr.tiers.filter(function(x){return engSpec.area<=Number(x.upTo)})[0]||pr.tiers[pr.tiers.length-1];
     var add=t&&t.add!==''&&!isNaN(Number(t.add))?Number(t.add):0;
-    return {item:Number(item),add:add,each:Number(item)+add};
+    var eg=pr.engrave!==undefined&&pr.engrave!==''&&!isNaN(Number(pr.engrave))&&(lines().length||linesFor(st.side==='back'?'front':'back').length||files.length)?Number(pr.engrave):0;
+    return {item:Number(item),add:add,eg:eg,each:Number(item)+add+eg};
   }
   function priceText(){
     var i=priceInfo();
     if(!i)return "Pricing: we'll reply with your quote.";
     var qty=Math.max(1,parseInt($('#qty').value,10)||1);
     var s='Price: '+dollars(i.each)+' each';
-    if(i.add>0)s+=' ('+dollars(i.item)+' item + '+dollars(i.add)+' for engraving size)';
+    if(i.eg>0)s+=' ('+dollars(i.item)+' item + '+dollars(i.eg)+' engraving'+(i.add>0?' + '+dollars(i.add)+' for engraving size':'')+')';
+    else if(i.add>0)s+=' ('+dollars(i.item)+' item + '+dollars(i.add)+' for engraving size)';
     if(qty>1)s+='. '+qty+' x '+dollars(i.each)+' = '+dollars(i.each*qty);
     return s+'.';
   }
@@ -654,7 +659,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   /* ---------- files ---------- */
   var OK=/\.(png|jpe?g|gif|webp|heic|pdf|stl|obj|3mf)$/i;
   function renderFiles(){
-    var ul=$('#fileList');ul.innerHTML='';
+    var ul=$('#fileList');ul.innerHTML='';try{showPrice()}catch(e){}
     files.forEach(function(f,i){
       var li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
       s.textContent=f.name+' ('+Math.max(1,Math.round(f.size/1024))+' KB)';

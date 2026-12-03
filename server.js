@@ -136,15 +136,17 @@ const PRICE_DEFAULTS = {
   slatehex: { name: 'Slate Hexagon Coaster', q: 'Set size', items: ['Single coaster', 'Set of 4', 'Set of 6'], tiers: [2, 4, 6, 8], seed: { 'Single coaster': 5, 'Set of 4': 15, 'Set of 6': 25 } },
   slateheart: { name: 'Slate Heart Coaster', q: 'Set size', items: ['Single coaster', 'Set of 4', 'Set of 6'], tiers: [2, 4, 6, 8], seed: { 'Single coaster': 5, 'Set of 4': 15, 'Set of 6': 25 } },
   slatesquare: { name: 'Slate Square Coaster', q: 'Set size', items: ['Single coaster', 'Set of 4', 'Set of 6'], tiers: [2, 4, 6, 8], seed: { 'Single coaster': 5, 'Set of 4': 15, 'Set of 6': 25 } },
-  tumbler: { name: '20 oz Tumbler', q: 'Tumbler size', items: ['20 oz', '30 oz', '40 oz'], tiers: [2, 4, 6, 9.5], seed: { '20 oz': 25, '30 oz': 40, '40 oz': 50 } },
+  tumbler: { name: '20 oz Tumbler', q: null, items: ['_base'], tiers: [2, 4, 6, 9.5], seed: { _base: 25 }, engrave: 15 },
   sign: { name: 'Acrylic Sign', q: 'Sign size', items: ['4 x 4 in', '6 x 6 in', '8 x 8 in', '8 x 10 in', '12 x 8 in'], tiers: [8, 20, 40, 60], seed: { '4 x 4 in': 20, '6 x 6 in': 35, '8 x 8 in': 50, '8 x 10 in': 50, '12 x 8 in': 100 } },
-  patch: { name: 'Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 25 } },
+  patch: { name: 'Rectangle Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },
+  roundpatch: { name: 'Round Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },
 };
 /* Starting prices come from the owner. Prices are all-in (the size add-on starts at $0) and can be changed in /admin/prices. */
 function defaultPrices() {
   const o = {};
   for (const [id, d] of Object.entries(PRICE_DEFAULTS)) {
     o[id] = { items: Object.fromEntries(d.items.map((k) => [k, d.seed[k] === undefined ? '' : d.seed[k]])), tiers: d.tiers.map((u) => ({ upTo: u, add: 0 })) };
+    if (d.engrave !== undefined) o[id].engrave = d.engrave;
   }
   return o;
 }
@@ -171,23 +173,32 @@ function sanitizePrices(input) {
       return { upTo: Math.round(u * 100) / 100, add: cleanPrice(t.add) };
     });
     out[id] = { items, tiers };
+    if (d.engrave !== undefined) out[id].engrave = cleanPrice(p.engrave === undefined ? d.engrave : p.engrave); /* flat extra when the customer adds engraving */
   }
   return out;
 }
 let prices = defaultPrices();
+let savePricesSoon = false;
 try {
   const saved = JSON.parse(fs.readFileSync(PRICES_FILE, 'utf8')).products || {};
   const seeded = defaultPrices();
   for (const id of Object.keys(PRICE_DEFAULTS)) if (!saved[id]) saved[id] = seeded[id]; /* a product added later starts with its starting prices */
+  /* the tumbler used to be priced by size (20/30/40 oz); it is now one 20 oz cup, so carry the old 20 oz price over */
+  if (saved.tumbler && saved.tumbler.items && saved.tumbler.items._base === undefined) saved.tumbler.items = { _base: saved.tumbler.items['20 oz'] !== undefined ? saved.tumbler.items['20 oz'] : 25 };
+  /* one-time change (Dec 2026): leather patches are $10 each; after this the admin prices page decides */
+  const ver = Number(JSON.parse(fs.readFileSync(PRICES_FILE, 'utf8')).v) || 0;
+  if (ver < 1) { if (saved.patch && saved.patch.items) saved.patch.items._base = 10; }
   prices = sanitizePrices({ products: saved });
+  if (ver < 1) savePricesSoon = true;
 }
 catch (e) { if (e.code !== 'ENOENT') console.error('prices.json could not be read, using blank prices:', e.message); }
 function savePrices() {
   const tmp = PRICES_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify({ products: prices, saved: new Date().toISOString() }));
+  fs.writeFileSync(tmp, JSON.stringify({ v: 1, products: prices, saved: new Date().toISOString() }));
   fs.renameSync(tmp, PRICES_FILE);
 }
-const priceMeta = () => Object.fromEntries(Object.entries(PRICE_DEFAULTS).map(([id, d]) => [id, { name: d.name, q: d.q, items: d.items }]));
+if (savePricesSoon) { try { savePrices(); } catch (e) { console.error('could not save prices:', e.message); } }
+const priceMeta = () => Object.fromEntries(Object.entries(PRICE_DEFAULTS).map(([id, d]) => [id, { name: d.name, q: d.q, items: d.items, engrave: d.engrave !== undefined }]));
 
 /* ---------- email (Resend) ---------- */
 async function sendMail({ to, subject, html, text: plain, replyTo }) {
@@ -428,7 +439,7 @@ async function postDone(req, res, id, query) {
 }
 
 /* Buy now: the server works out the price from the saved price list (never from the browser), then opens a Stripe Checkout page. */
-function buyPrice(b) {
+function buyPrice(b, quote) {
   const id = String(b.product || '');
   const d = PRICE_DEFAULTS[id];
   if (!d) throw httpErr(400, 'Pick a product first.');
@@ -437,7 +448,10 @@ function buyPrice(b) {
   if (item === '' || item === undefined) throw httpErr(400, 'That size needs a quote. Please use Get a Free Quote.');
   const area = Math.min(1000, Math.max(0.01, Number(b.area) || 0.01));
   const t = prices[id].tiers.find((x) => area <= x.upTo) || prices[id].tiers[prices[id].tiers.length - 1];
-  const each = Math.round((item + (t && t.add !== '' ? t.add : 0)) * 100);
+  /* engraving extra: charged when the order has engraving text or artwork (we check the saved request, not just the browser) */
+  const engraved = b.engrave === true || !!(quote && /Engraving text: ("|\(artwork only)/.test(quote.message || ''));
+  const engr = prices[id].engrave !== undefined && prices[id].engrave !== '' && engraved ? prices[id].engrave : 0;
+  const each = Math.round((item + (t && t.add !== '' ? t.add : 0) + engr) * 100);
   const qty = Number(b.quantity);
   if (!Number.isInteger(qty) || qty < 1 || qty > 50) throw httpErr(400, 'Buy now is for 1 to 50 items. For more, please use Get a Free Quote.');
   if (each < 50 || each * qty > 500000) throw httpErr(400, 'Please use Get a Free Quote for this one.');
@@ -448,7 +462,7 @@ async function postBuy(req, res, id, query) {
   const q = authedQuote(id, query);
   const b = await readJson(req, 4096);
   if (!allow('buy-ip:' + getIp(req), 10, HOUR)) throw httpErr(429, 'Too many tries. Please text ' + PHONE_DISPLAY + '.');
-  const pr = buyPrice(b);
+  const pr = buyPrice(b, q);
   if (!q.done) {
     q.done = true;
     q.message = (q.message + '\n--- BUY NOW: customer chose to pay ' + money(pr.total) + ' (' + pr.qty + ' x ' + money(pr.each) + ') at checkout.').slice(0, 4300);
