@@ -139,6 +139,7 @@ const PRICE_DEFAULTS = {
   tumbler: { name: '20 oz Tumbler', q: null, items: ['_base'], tiers: [2, 4, 6, 9.5], seed: { _base: 25 }, engrave: 15 },
   sign: { name: 'Acrylic Sign', q: 'Sign size', items: ['4 x 4 in', '6 x 6 in', '8 x 8 in', '8 x 10 in', '12 x 8 in'], tiers: [8, 20, 40, 60], seed: { '4 x 4 in': 20, '6 x 6 in': 35, '8 x 8 in': 50, '8 x 10 in': 50, '12 x 8 in': 100 } },
   pettag: { name: 'Pet ID Tag', q: null, items: ['_base'], tiers: [1, 2, 4, 8], seed: { _base: 8 } },
+  wallet: { name: 'Leather-Style Wallet', q: null, items: ['_base'], tiers: [6, 15, 30, 60], seed: { _base: 30 } },
   acaciaboard: { name: 'Acacia Serving Board', q: null, items: ['_base'], tiers: [8, 20, 40, 80], seed: { _base: 35 }, maxQty: 2 },
   patch: { name: 'Rectangle Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },
   roundpatch: { name: 'Round Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },
