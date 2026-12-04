@@ -353,6 +353,11 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
          {k:'Back of keychain',t:'select',o:['Same info as the front','Different info (flip to Back and add it)']}]},
     {id:'bottleopener',name:'Wood Bottle Opener Keychain',size:[1.55,3.27],area:[.12,1.05,1.18,.92],material:'leatherphoto',shape:'rect',radius:.1,photo:'/img/studio-bottleopener.webp',
      qs:[{k:'Back of keychain',t:'select',o:['Same info as the front','Different info (flip to Back and add it)']}]},
+    {id:'idbracelet',name:'ID Bracelet',size:[2,.45],area:[.12,.07,1.76,.31],material:'silverphoto',shape:'rect',radius:.08,variantKey:'Plate size',sample:'NAME',
+     variants:{'Big (2 in plate)':{size:[2,.45],area:[.12,.07,1.76,.31]},
+       'Small (1.8 in plate)':{size:[1.8,.42],area:[.11,.07,1.58,.28]}},
+     qs:[{k:'Plate size',t:'select',o:['Big (2 in plate)','Small (1.8 in plate)']},
+         {k:'Back of plate',t:'select',o:['Blank','Engrave the back too (flip to Back and add it)']}]},
     {id:'acaciaboard',name:'Acacia Serving Board',size:[6.06,15],area:[1.45,5.0,4.1,7.3],material:'acacia',shape:'rect',radius:0,photo:'/img/studio-acaciaboard.webp',
      qs:[{k:'Used for food',t:'select',o:['Yes (we suggest a food-safe finish)','Display only']},
          {k:'Engrave both sides',t:'select',o:['No','Yes (put back text in Notes)']}]},
@@ -387,7 +392,7 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
   /* PRICES come from the admin page (/admin/prices) through /api/prices. Until they load, or when a price is blank,
      customers see "we'll reply with your quote". */
   var PRICES=null;
-  var PRICE_Q={board:'Board size',coaster:'Set size',woodcoaster:'Set size',heartcoaster:'Set size',hexcoaster:'Set size',slatehex:'Set size',slateheart:'Set size',slatesquare:'Set size',sign:'Sign size'};
+  var PRICE_Q={board:'Board size',coaster:'Set size',woodcoaster:'Set size',heartcoaster:'Set size',hexcoaster:'Set size',slatehex:'Set size',slateheart:'Set size',slatesquare:'Set size',sign:'Sign size',idbracelet:'Plate size'};
   var BUY=false;
   var MIN_LETTER_IN=0.12;
   /* ================================================================================== */
@@ -513,11 +518,11 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     if(r.blank){
       $('#dims').textContent='The back is blank. Type text under "Back side" to engrave the back too.';
       $('#warn').hidden=true;
-      $('#cap').textContent='Back of the '+(p.id==='tag'?'leather tag':p.name.toLowerCase())+'. Nothing will be engraved here unless you add back text.';
+      $('#cap').textContent='Back of the '+(p.id==='tag'?'leather tag':p.id==='idbracelet'?'ID bracelet':p.name.toLowerCase())+'. Nothing will be engraved here unless you add back text.';
       return;
     }
     var wIn=r.box.width/PPI,hIn=r.box.height/PPI,pos=posWords({ox:st.ox,oy:st.oy});
-    $('#dims').textContent=(back?'Back engraving':'Engraving')+' size about '+wIn.toFixed(2)+' x '+hIn.toFixed(2)+' in on a '+(p.id==='tag'?'round leather tag':p.name.toLowerCase())+', '+pos+'.';
+    $('#dims').textContent=(back?'Back engraving':'Engraving')+' size about '+wIn.toFixed(2)+' x '+hIn.toFixed(2)+' in on a '+(p.id==='tag'?'round leather tag':p.id==='idbracelet'?'ID bracelet':p.name.toLowerCase())+', '+pos+'.';
     $('#warn').hidden=!r.notes.length;$('#warn').textContent=r.notes.join(' ');
     if(!back)engSpec={size:wIn.toFixed(2)+' x '+hIn.toFixed(2)+' in',pos:pos,area:wIn*hIn,back:engSpec.back};
     else engSpec.back={size:wIn.toFixed(2)+' x '+hIn.toFixed(2)+' in',pos:pos};
