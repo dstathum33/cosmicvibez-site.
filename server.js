@@ -142,7 +142,7 @@ const PRICE_DEFAULTS = {
   wallet: { name: 'Leather-Style Wallet', q: null, items: ['_base'], tiers: [6, 15, 30, 60], seed: { _base: 30 } },
   keychain: { name: 'Stainless Steel Keychain', q: null, items: ['_base'], tiers: [1, 2, 3.5, 5], seed: { _base: 10 } },
   bottleopener: { name: 'Wood Bottle Opener Keychain', q: null, items: ['_base'], tiers: [2, 4, 7, 10], seed: { _base: 12 } },
-  idbracelet: { name: 'ID Bracelet', q: 'Plate size', items: ['Big (2 in plate)', 'Small (1.8 in plate)'], tiers: [0.5, 0.8, 1.2], seed: {} },
+  idbracelet: { name: 'ID Bracelet', q: 'Plate size', items: ['Big (2 in plate)', 'Small (1.8 in plate)'], tiers: [0.5, 0.8, 1.2], seed: { 'Big (2 in plate)': 40, 'Small (1.8 in plate)': 35 } },
   acaciaboard: { name: 'Acacia Serving Board', q: null, items: ['_base'], tiers: [8, 20, 40, 80], seed: { _base: 35 }, maxQty: 2 },
   patch: { name: 'Rectangle Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },
   roundpatch: { name: 'Round Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },
@@ -196,13 +196,15 @@ try {
   /* one-time change (Dec 2026): leather patches are $10 each; after this the admin prices page decides */
   const ver = Number(JSON.parse(fs.readFileSync(PRICES_FILE, 'utf8')).v) || 0;
   if (ver < 1) { if (saved.patch && saved.patch.items) saved.patch.items._base = 10; }
+  /* one-time change (Dec 2026): ID bracelet is $40 big, $35 small, engraving included; after this the admin prices page decides */
+  if (ver < 2) { saved.idbracelet = Object.assign({}, saved.idbracelet, { items: { 'Big (2 in plate)': 40, 'Small (1.8 in plate)': 35 } }); }
   prices = sanitizePrices({ products: saved });
-  if (ver < 1) savePricesSoon = true;
+  if (ver < 2) savePricesSoon = true;
 }
 catch (e) { if (e.code !== 'ENOENT') console.error('prices.json could not be read, using blank prices:', e.message); }
 function savePrices() {
   const tmp = PRICES_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify({ v: 1, products: prices, saved: new Date().toISOString() }));
+  fs.writeFileSync(tmp, JSON.stringify({ v: 2, products: prices, saved: new Date().toISOString() }));
   fs.renameSync(tmp, PRICES_FILE);
 }
 if (savePricesSoon) { try { savePrices(); } catch (e) { console.error('could not save prices:', e.message); } }
