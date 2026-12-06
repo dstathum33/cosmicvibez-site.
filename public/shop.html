@@ -66,6 +66,9 @@ p{color:#d6d2f3;margin-bottom:12px}
 footer{border-top:1px solid var(--line);padding:34px 0 50px;background:var(--space2);margin-top:30px}
 footer .wrap{display:grid;gap:8px;text-align:center;color:var(--muted);font-size:14px}
 footer strong{font:800 14px Sora,sans-serif;letter-spacing:.12em}
+.kc-thumb{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#2a2366,#15122f 70%)}
+.kc-thumb .ring{width:30px;height:30px;border-radius:50%;border:6px solid #d6d2f3;flex:none}
+.kc-thumb .tag{background:#35e4e8;color:#0a0919;font:800 34px/1 Sora,sans-serif;letter-spacing:.06em;padding:16px 28px;border-radius:16px}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
 <link rel="stylesheet" href="/ux.css">
@@ -84,6 +87,15 @@ footer strong{font:800 14px Sora,sans-serif;letter-spacing:.12em}
     <p class="lead">Pick an item, customize it, and we make it in Keyport, NJ. Photos show sample engraving. See the price for your size, or ask for a quote.</p>
   </div>
   <div class="grid">
+    <a class="card" href="/name-keychains">
+      <div class="kc-thumb" aria-hidden="true"><span class="ring"></span><span class="tag">NAME</span></div>
+      <div class="b">
+        <h2>3D Printed Name Keychain</h2>
+        <p>Any name, 3D printed in the colour you pick. Made to order in Keyport.</p>
+        <p class="pr">Small $5 &bull; Big $8</p>
+        <span class="btn go">Order now</span>
+      </div>
+    </a>
     <a class="card" href="/studio?p=tag&buy=1">
       <picture><source srcset="/img/leather-tag.webp" type="image/webp"><img src="/img/leather-tag.jpg" width="900" height="900" alt="Round brown leather keychain tag with a silver ring and rivet"></picture>
       <div class="b">
