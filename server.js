@@ -667,6 +667,7 @@ const PAGES = [
   ['/name-plates', '/name-plates.html', 'Engraved name plates, plaques and signs'],
   ['/engraving-keyport-nj', '/engraving-keyport-nj.html', 'Laser engraving near Keyport, Monmouth County, NJ'],
   ['/3d', '/3d.html', '3D printing, 3D modeling and 3D scanning'],
+  ['/name-keychains', '/name-keychains.html', 'Custom 3D printed name keychains, made to order'],
   ['/policies', '/policies.html', 'Store policies'],
   ['/terms', '/terms.html', 'Terms of agreement for orders'],
   ['/privacy', '/privacy.html', 'Privacy policy'],
