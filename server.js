@@ -143,6 +143,7 @@ const PRICE_DEFAULTS = {
   keychain: { name: 'Stainless Steel Keychain', q: null, items: ['_base'], tiers: [1, 2, 3.5, 5], seed: { _base: 10 } },
   bottleopener: { name: 'Wood Bottle Opener Keychain', q: null, items: ['_base'], tiers: [2, 4, 7, 10], seed: { _base: 12 } },
   idbracelet: { name: 'ID Bracelet', q: 'Plate size', items: ['Big (2 in plate)', 'Small (1.8 in plate)'], tiers: [0.5, 0.8, 1.2], seed: { 'Big (2 in plate)': 40, 'Small (1.8 in plate)': 35 } },
+  namekey: { name: '3D Printed Name Keychain', q: null, items: ['_base'], tiers: [0.5, 1, 1.5, 2], seed: { _base: 7 } },
   acaciaboard: { name: 'Acacia Serving Board', q: null, items: ['_base'], tiers: [8, 20, 40, 80], seed: { _base: 35 }, maxQty: 2 },
   patch: { name: 'Rectangle Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },
   roundpatch: { name: 'Round Leather Patch', q: null, items: ['_base'], tiers: [1, 2, 3.5, 4.6], seed: { _base: 10 } },

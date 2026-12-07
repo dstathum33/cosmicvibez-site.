@@ -358,6 +358,14 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
        'Small (1.8 in plate)':{size:[1.8,.42],area:[.11,.07,1.58,.28]}},
      qs:[{k:'Plate size',t:'select',o:['Big (2 in plate)','Small (1.8 in plate)']},
          {k:'Back of plate',t:'select',o:['Blank','Engrave the back too (flip to Back and add it)']}]},
+    {id:'namekey',name:'3D Printed Name Keychain',size:[3.04,.94],area:[.74,.12,2.12,.7],material:'ptdark',shape:'rect',radius:.1,photo:'/img/studio-namekey-blue.webp',variantKey:'Colour',
+     variants:{'Blue':{size:[3.04,.94],area:[.74,.12,2.12,.7],material:'ptdark',shape:'rect',radius:.1,photo:'/img/studio-namekey-blue.webp'},
+       'Pink':{size:[3.04,.94],area:[.74,.12,2.12,.7],material:'ptdark',shape:'rect',radius:.1,photo:'/img/studio-namekey-pink.webp'},
+       'Green':{size:[3.04,.94],area:[.74,.12,2.12,.7],material:'ptdark',shape:'rect',radius:.1,photo:'/img/studio-namekey-green.webp'},
+       'Purple':{size:[3.04,.94],area:[.74,.12,2.12,.7],material:'ptdark',shape:'rect',radius:.1,photo:'/img/studio-namekey-purple.webp'},
+       'Black':{size:[3.04,.94],area:[.74,.12,2.12,.7],material:'ptlight',shape:'rect',radius:.1,photo:'/img/studio-namekey-black.webp'},
+       'White':{size:[3.04,.94],area:[.74,.12,2.12,.7],material:'ptdark',shape:'rect',radius:.1,photo:'/img/studio-namekey-white.webp'}},
+     qs:[{k:'Colour',t:'select',o:['Blue','Pink','Green','Purple','Black','White']}]},
     {id:'acaciaboard',name:'Acacia Serving Board',size:[6.06,15],area:[1.45,5.0,4.1,7.3],material:'acacia',shape:'rect',radius:0,photo:'/img/studio-acaciaboard.webp',
      qs:[{k:'Used for food',t:'select',o:['Yes (we suggest a food-safe finish)','Display only']},
          {k:'Engrave both sides',t:'select',o:['No','Yes (put back text in Notes)']}]},
@@ -408,6 +416,8 @@ select:focus{outline:2px solid var(--violet);outline-offset:1px}
     acacia:{base:['#6b3d1c','#4a2810'],grain:'#2a160a',burn:'#120803',glow:'rgba(255,215,170,.4)',blur:.45},
     leather:{base:['#8a5532','#6d3f22'],grain:'#4a2a14',burn:'#2a160a',glow:'rgba(255,220,190,.35)',blur:.5},
     silverphoto:{base:['#c9ccd0','#9da1a6'],grain:'#7d8186',burn:'#25282c',glow:'rgba(255,255,255,.5)',blur:.25,metal:true},
+    ptdark:{base:['#38bdf8','#2a9bd0'],grain:'#1a5f95',burn:'#0a1020',glow:'rgba(255,255,255,.25)',blur:.15},
+    ptlight:{base:['#1f2937','#111827'],grain:'#0a0f18',burn:'#e8ecf4',glow:'rgba(0,0,0,.35)',blur:.15},
     leatherphoto:{base:['#5a3020','#4a2616'],grain:'#2a160a',burn:'#160803',glow:'rgba(255,205,165,.5)',blur:.5}
   };
   var svg=$('#svg'),W=520,H=400,PPI=40,view=null,drag=null;
